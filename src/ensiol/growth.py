@@ -159,9 +159,12 @@ class EnsIOL:
             Labels_pred = self.enscgp.update(obs, cat_A[:, nn_idx], cat_P[:, nn_idx], catalog.Labels[:, nn_idx],
                                              perturbation=perturbation[:, :k], damping=cfg.damping_loop)
             x_q_hat = Labels_pred.mean(axis=1)
-            mean_resp, X_e, Y_e = self.surrogate.surrogate_response(x_q_hat, catalog, obs)
-            nrms_approx = self.enscgp.nrms(obs, mean_resp[:obs.n_freqs], mean_resp[obs.n_freqs:])
-            Labels_corr, _ = self.surrogate.correct(Labels_pred, X_e, Y_e, mean_resp, obs, cfg.damping_loop)
+            if cfg.use_correction:
+                mean_resp, X_e, Y_e = self.surrogate.surrogate_response(x_q_hat, catalog, obs)
+                nrms_approx = self.enscgp.nrms(obs, mean_resp[:obs.n_freqs], mean_resp[obs.n_freqs:])
+                Labels_corr, _ = self.surrogate.correct(Labels_pred, X_e, Y_e, mean_resp, obs, cfg.damping_loop)
+            else:                                  # ablation: no Steps 2-3
+                nrms_approx, Labels_corr = float("nan"), Labels_pred
 
             mean_corr = np.mean(Labels_corr, axis=1)
             mean_change = (np.inf if prev_mean is None else

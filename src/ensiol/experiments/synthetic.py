@@ -170,10 +170,19 @@ def main(argv=None):
     p.add_argument("--no-figures", action="store_true")
     p.add_argument("--no-resume", action="store_true")
     p.add_argument("--collect-only", action="store_true")
+    p.add_argument("--neighbor-metric", default=EnsIOLConfig().neighbor_metric,
+                   choices=("cosine", "euclidean", "noise_weighted"),
+                   help="distance used to pick the catalog members nearest to the observation (ablation)")
+    p.add_argument("--no-correction", action="store_true",
+                   help="ablation: skip Steps 2-3 (surrogate response and correction) in the growth loop")
+    p.add_argument("--n-rows", type=int, default=5, help="stages of augmentation stored per sample (at least 2)")
     a = p.parse_args(argv)
 
-    ctx = ExperimentContext.from_data_dir(a.data_dir, with_test=True)
-    exp = SyntheticEvaluation(ctx, a.out_dir, make_figures=not a.no_figures, resume=not a.no_resume, workers=a.workers)
+    cfg = EnsIOLConfig(neighbor_metric=a.neighbor_metric, use_correction=not a.no_correction)
+    ctx = ExperimentContext.from_data_dir(a.data_dir, with_test=True, config=cfg)
+    exp = SyntheticEvaluation(ctx, a.out_dir, n_rows=a.n_rows, make_figures=not a.no_figures,
+                              resume=not a.no_resume, workers=a.workers)
+    os.makedirs(a.out_dir, exist_ok=True)
     items = list(range(len(ctx.test))) if a.samples is None else a.samples
     with open(f"{a.out_dir}/run_config.json", "w") as f:
         json.dump(dict(data_dir=a.data_dir, config=ctx.config.to_dict(), d_min=ctx.d_min,

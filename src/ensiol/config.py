@@ -50,6 +50,14 @@ class EnsIOLConfig:
     min_accepted: int = 1
     damping_loop: float = 0.5
     growth_mode: str = "targeted"          # "targeted" or "random"
+    # how the n_neighbors catalog members closest to an observation are chosen (data space):
+    #   "cosine"          cosine distance of the stacked [log apparent resistivity, phase] vectors (manuscript default)
+    #   "euclidean"       Euclidean distance of the same vectors, ignoring the noise levels
+    #   "noise_weighted"  Euclidean distance after dividing each datum by its noise level (diagonal R^-1/2)
+    neighbor_metric: str = "cosine"
+    # Steps 2 and 3 of the growth loop (surrogate response and correction). False: candidates are the members of
+    # the backward update alone (ablation).
+    use_correction: bool = True
     # evaluation estimate (single backward EnsCGP update)
     damping_eval: float = 1.0
     # seeds

@@ -62,7 +62,18 @@ class EnsCGP:
         catalog responses resampled to the observation's frequencies."""
         cat_A, cat_P = catalog.interp_to_real(obs.freqs)
         ens_data = np.vstack([cat_A, cat_P])
-        dist = cdist(obs.stacked.reshape(1, -1), ens_data.T, metric="cosine")[0]
+        y = obs.stacked.reshape(1, -1)
+        metric = self.config.neighbor_metric
+        if metric == "cosine":
+            dist = cdist(y, ens_data.T, metric="cosine")[0]
+        elif metric == "euclidean":
+            dist = cdist(y, ens_data.T, metric="euclidean")[0]
+        elif metric == "noise_weighted":
+            sigma = np.concatenate([self.noise.app_res_sigma * np.ones(obs.n_freqs),
+                                    self.noise.phase_sigma * np.ones(obs.n_freqs)])
+            dist = cdist(y / sigma, ens_data.T / sigma[None, :], metric="euclidean")[0]
+        else:
+            raise ValueError(f"unknown neighbor_metric {metric!r}")
         return np.argsort(dist)[:min(k, catalog.n)], cat_A, cat_P
 
     # ---- the update itself -------------------------------------------------

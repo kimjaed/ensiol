@@ -68,6 +68,8 @@ class ComparisonStyle:
     label_iol: str = "EnsIOL"
     label_mc: str = "MCMC"
     label_pc: str = "Grid sweep"
+    color_extra: str = "tab:purple"    # single extra point (``extra``), e.g. ES-MDA at its cost
+    marker_extra: str = "D"
     label_orig: str = "Original catalog"
     titles: bool = False
     panel_labels: bool = False
@@ -80,7 +82,8 @@ class ComparisonStyle:
 
 def plot_comparison(ensiol: Dict[str, np.ndarray], mcmc: Dict[str, np.ndarray], n_iol: int,
                     n_mc_added: int, n_mc_calls: int, style: ComparisonStyle = ComparisonStyle(),
-                    nrms_key: str = "nrms_mor", grid: Optional[Dict[str, np.ndarray]] = None):
+                    nrms_key: str = "nrms_mor", grid: Optional[Dict[str, np.ndarray]] = None,
+                    extra: Optional[Dict[str, object]] = None):
     """RMS error (left) and nRMS misfit (right) against cumulative forward calls for one test case.
 
     ``ensiol`` and ``mcmc`` hold arrays ``calls``, ``rms``, ``nrms_mor``, ``nrms_rom`` (see
@@ -91,6 +94,10 @@ def plot_comparison(ensiol: Dict[str, np.ndarray], mcmc: Dict[str, np.ndarray], 
     ``grid`` (optional) holds the naive grid sweep: arrays ``sizes``, ``calls``, ``rms``, ``nrms_mor``,
     ``nrms_rom``, one entry per grid size. Unlike the other two curves it is not a sequence of growing
     catalogs: every point is a separate grid, scored from the starting catalog.
+
+    ``extra`` (optional) draws one additional curve (or a single point) in both panels, for a method that does
+    not grow the catalog (for example ES-MDA with different numbers of assimilations): a dict with ``label`` and
+    ``calls``, ``rms``, ``nrms``, each a number or a sequence.
     """
     S = style
     plt.rcParams.update({"font.family": S.font_family, "axes.linewidth": 0.6,
@@ -122,6 +129,10 @@ def plot_comparison(ensiol: Dict[str, np.ndarray], mcmc: Dict[str, np.ndarray], 
         ax.plot(mc_x, mc[key], S.marker_mc + "-", color=S.color_mc, lw=S.lw, ms=S.ms, label=S.label_mc, zorder=4)
         if use_pc:
             ax.plot(pc_x, pc_y[key], S.marker_pc + "-", color=S.color_pc, lw=S.lw, ms=S.ms, label=S.label_pc, zorder=3)
+        if extra is not None:
+            ex_x, ex_y = np.atleast_1d(extra["calls"]), np.atleast_1d(extra[key])
+            ax.plot(ex_x, ex_y, S.marker_extra, ls="-" if ex_x.size > 1 else "none", color=S.color_extra, lw=S.lw,
+                    ms=S.ms if ex_x.size > 1 else S.ms + 3, label=extra["label"], zorder=3)
         if S.original_style == "marker":
             ax.plot(x_orig, orig[key], "s", color=S.color_orig, ms=S.ms + 1.5, label=S.label_orig)
         elif S.original_style == "line":
@@ -162,6 +173,10 @@ def plot_comparison(ensiol: Dict[str, np.ndarray], mcmc: Dict[str, np.ndarray], 
                Line2D([], [], color=S.color_mc, marker=S.marker_mc, lw=S.lw, ms=S.ms, label=S.label_mc)]
     if use_pc:
         handles.append(Line2D([], [], color=S.color_pc, marker=S.marker_pc, lw=S.lw, ms=S.ms, label=S.label_pc))
+    if extra is not None:
+        curve = np.atleast_1d(extra["calls"]).size > 1
+        handles.append(Line2D([], [], color=S.color_extra, marker=S.marker_extra, lw=S.lw if curve else 0,
+                              ms=S.ms if curve else S.ms + 3, label=extra["label"]))
     if S.original_style == "marker":
         handles.append(Line2D([], [], color=S.color_orig, marker="s", ls="none", ms=S.ms + 1.5, label=S.label_orig))
     elif S.original_style == "line":
