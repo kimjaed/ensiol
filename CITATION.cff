@@ -5,7 +5,7 @@ type: software
 authors:
   - family-names: Kim
     given-names: Jae Deok
-version: 0.1.1
+version: 0.2.0
 license: MIT
 repository-code: "https://github.com/kimjaed/ensiol"
 doi: "10.5281/zenodo.23810947"

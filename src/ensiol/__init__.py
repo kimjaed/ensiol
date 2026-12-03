@@ -10,5 +10,5 @@ from .growth import EnsIOL, GrowthResult
 from .metrics import Scorer, rms_log10
 from .snapshots import SnapshotEvaluator
 
-__version__ = "0.1.1"
+__version__ = "0.2.0"
 __all__ = [n for n in dir() if not n.startswith("_")]
